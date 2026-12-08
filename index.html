@@ -1,0 +1,1101 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>[hidden]{display:none!important}html{color-scheme:dark}body{margin:0}img{max-width:100%}</style>
+<title>Football Legends Battle Royale</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Teko:wght@500;600;700&display=swap">
+<style>
+/* Layout: one phone-width column. A gold call-to-action bar sits on top, the round pitch arena is the hero, and the chat vote, queues and leaderboard stack underneath like a live-stream overlay. Single dark look on purpose (stadium at night). */
+:root{
+  --bg:#070A1C;
+  --panel:#0E1330;
+  --line:#262E5C;
+  --fg:#F3F5FF;
+  --mute:#8F98C9;
+  --gold:#FFC83D;
+  --gold-ink:#1B1300;
+  --danger:#FF4D5E;
+  --display:'Teko','Arial Narrow',Impact,sans-serif;
+  --body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  background:var(--bg);
+  color:var(--fg);
+  font:14px/1.45 var(--body);
+  padding-block:16px 32px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+}
+.wrap{max-width:560px;margin:0 auto;display:grid;gap:14px}
+.wrap>*{min-width:0}
+h1{font:700 clamp(36px,10vw,52px)/.92 var(--display);text-transform:uppercase;letter-spacing:.01em;margin:0;text-wrap:balance}
+.sub{margin:4px 0 0;color:var(--gold);font:600 22px/1 var(--display);letter-spacing:.14em;text-transform:uppercase}
+
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.stat b{display:block;font:600 30px/1 var(--display);font-variant-numeric:tabular-nums}
+.stat span{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+
+.cta{display:flex;justify-content:space-between;align-items:center;gap:6px 12px;flex-wrap:wrap;background:var(--gold);color:var(--gold-ink);border-radius:12px;padding:10px 14px}
+.cta b{font:700 25px/1 var(--display);letter-spacing:.04em;text-transform:uppercase}
+.cta span{font:600 14px/1.2 var(--body);font-variant-numeric:tabular-nums}
+
+.alive{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.label{font:600 16px/1 var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+.alive .row{display:flex;gap:6px}
+
+.arena{position:relative;width:100%;aspect-ratio:1}
+.arena canvas{display:block;width:100%;height:100%;cursor:pointer}
+.banner{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none}
+.banner>div{padding:10px 20px;background:rgba(5,8,28,.62);border-radius:12px}
+.banner .kicker{font:600 22px/1 var(--display);letter-spacing:.22em;text-transform:uppercase;color:#fff}
+.banner .big{font:700 clamp(44px,13vw,72px)/.95 var(--display);color:var(--gold);text-transform:uppercase;text-shadow:0 2px 14px rgba(0,0,0,.6);margin-top:4px}
+.banner .sub2{font:600 20px/1.2 var(--display);letter-spacing:.04em;color:#fff;margin-top:6px}
+
+.caption{margin:0;min-height:2.5em;text-align:center;color:var(--fg);font:600 21px/1.2 var(--display);letter-spacing:.03em;text-wrap:balance}
+.hint{margin:0;color:var(--mute);font-size:13px}
+
+.controls{display:flex;gap:8px;flex-wrap:wrap}
+.btn{font:600 19px/1 var(--display);letter-spacing:.08em;text-transform:uppercase;background:var(--panel);color:var(--fg);border:1px solid var(--line);padding:10px 18px;border-radius:999px;cursor:pointer}
+.btn.primary{background:var(--gold);color:var(--gold-ink);border-color:var(--gold)}
+.btn.outline{border-color:var(--gold);color:var(--gold)}
+.btn:focus-visible,.chip:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.btn.attn{animation:pulse 1.6s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 7px rgba(255,200,61,.28)}}
+@media (prefers-reduced-motion:reduce){.btn.attn{animation:none}}
+
+.group{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:8px}
+.chips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.chip{background:none;border:0;color:inherit;font:inherit;display:grid;justify-items:center;gap:4px;padding:4px 0;cursor:pointer;min-width:0}
+.chip small{font-size:11px;color:var(--mute);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chips.waiting .av{opacity:.7}
+.queue{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.queue .group{padding:8px 8px 6px;gap:4px}
+.queue .label{font-size:14px;letter-spacing:.08em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.queue .chips{gap:2px}
+.queue .chip{padding:2px 0}
+.queue .av{width:100%;max-width:32px;height:auto;aspect-ratio:1;font-size:12px}
+.queue .chip small{font-size:9px}
+.say select{flex:1;min-width:0;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:16px/1.2 var(--body)}
+.say select:focus-visible{outline:2px solid var(--gold)}
+
+.av{width:44px;height:44px;flex:none;border-radius:50%;border:2px solid var(--c);display:grid;place-items:center;font:700 19px/1 var(--display);color:#08102E;background-color:var(--c);background-size:cover;background-position:center 20%}
+.av.sm{width:30px;height:30px;font-size:14px}
+.av.dead{filter:grayscale(1);opacity:.35}
+
+.lead-line{margin:0;color:var(--mute);font-size:13px}
+.lead-line b{color:var(--gold);font-weight:600}
+.board{display:grid;gap:6px}
+.brow{display:grid;grid-template-columns:auto 92px minmax(0,1fr) auto;align-items:center;gap:8px}
+.bn{font:600 19px/1 var(--display);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar{height:9px;border-radius:99px;background:var(--bg);overflow:hidden;border:1px solid var(--line)}
+.bar i{display:block;height:100%;width:0;transition:width .25s}
+.bc{font:600 13px/1 var(--body);font-variant-numeric:tabular-nums;color:var(--mute);min-width:4.4em;text-align:right}
+.brow.out{opacity:.4}
+.brow.lead .bn{color:var(--gold)}
+
+.chat{display:grid;gap:3px;min-height:8.5em;align-content:end;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;overflow:hidden}
+.msg{overflow-wrap:anywhere}
+.msg b{font-weight:600;margin-right:4px}
+.msg.sys{color:var(--mute)}
+.say{display:flex;gap:8px}
+.say input{flex:1;min-width:0;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:999px;padding:10px 14px;font:16px/1.2 var(--body)}
+.say input:focus-visible{outline:2px solid var(--gold)}
+.chk{display:flex;gap:8px;align-items:center;color:var(--mute);font-size:13px}
+.note{margin:0;color:var(--mute);font-size:12px}
+
+.lb{margin:0;padding:0;list-style:none;display:grid;gap:4px}
+.lb li{display:flex;justify-content:space-between;gap:10px;font:600 19px/1.1 var(--display)}
+.lb li span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb li span:last-child{color:var(--gold)}
+.lb .empty{font:400 13px/1.4 var(--body);color:var(--mute)}
+
+.hall{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.hall .group{grid-template-columns:auto 1fr;align-items:center;gap:10px}
+.hall .group .t{min-width:0}
+.hall .group small{display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.hall .group b{font:600 22px/1.1 var(--display);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+
+.photos{display:grid;gap:10px}
+.photos p{margin:0;color:var(--mute)}
+.plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px}
+.plist button{display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--line);color:var(--fg);border-radius:10px;padding:6px 8px;cursor:pointer;font:600 17px/1 var(--display);text-align:left;min-width:0}
+.plist button:focus-visible{outline:2px solid var(--gold)}
+.plist button span.n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#msg{min-height:1.4em;color:var(--gold)}
+input[type=file]{display:none}
+</style>
+
+<main class="wrap">
+  <header>
+    <h1>Football Legends Battle Royale</h1>
+    <p class="sub">Who survives?</p>
+  </header>
+
+  <section class="stats" aria-label="Battle status">
+    <div class="stat"><b id="sBattle">#1</b><span>Battle</span></div>
+    <div class="stat"><b id="sTime">0:00</b><span>Time</span></div>
+    <div class="stat"><b id="sZone">100%</b><span>Arena</span></div>
+  </section>
+
+  <div class="cta" role="status"><b id="ctaTitle">Comment who will win!</b><span id="voteStatus"></span></div>
+
+  <div class="alive"><span class="label">Alive <span id="aliveN">5/5</span></span><div class="row" id="aliveRow"></div></div>
+
+  <section class="arena" aria-label="Arena">
+    <canvas id="arena" role="img" aria-label="Five football legends bouncing inside a circular pitch and attacking each other"></canvas>
+    <div class="banner" id="banner" hidden><div><div class="kicker" id="bKick"></div><div class="big" id="bBig"></div><div class="sub2" id="bSub"></div></div></div>
+  </section>
+
+  <p class="caption" id="caption" aria-live="polite">The announcer will call the action here.</p>
+
+  <section class="queue" aria-label="Upcoming players">
+    <div class="group">
+      <span class="label">Play next &middot; Top 5</span>
+      <div class="chips" id="nextStrip"></div>
+    </div>
+    <div class="group">
+      <span class="label">Waiting</span>
+      <div class="chips waiting" id="waitStrip"></div>
+    </div>
+  </section>
+
+  <div class="controls">
+    <button class="btn primary" id="bPause" type="button">Pause</button>
+    <button class="btn attn" id="bSound" type="button">Enable sound</button>
+    <button class="btn outline" id="bPhotos" type="button" aria-expanded="false" aria-controls="photos">Add photos</button>
+    <button class="btn" id="bSpeed" type="button">Speed 1x</button>
+  </div>
+  <p class="hint" id="hint">Tip: tap any player in the arena to add their photo.</p>
+
+  <section class="group" aria-label="Announcer voice">
+    <span class="label">Announcer voice</span>
+    <div class="say">
+      <select id="voiceSel" aria-label="Announcer voice"></select>
+      <button class="btn" id="bVoiceTest" type="button">Test</button>
+    </div>
+    <p class="note">Voice quality depends on your phone or browser. For the most realistic sound, pick a voice marked Natural, Neural, Enhanced or Google.</p>
+  </section>
+
+  <section class="group" aria-label="Chat vote">
+    <span class="label">Chat vote &middot; who will win?</span>
+    <p class="lead-line" id="leadLine">No votes yet. Type a player name below to vote.</p>
+    <div class="board" id="board"></div>
+    <div class="chat" id="chat"></div>
+    <form class="say" id="sayForm">
+      <input id="sayInput" type="text" maxlength="80" autocomplete="off" placeholder="Type a player name, e.g. Ronaldo" aria-label="Your comment">
+      <button class="btn primary" type="submit">Send</button>
+    </form>
+    <label class="chk"><input type="checkbox" id="demo" checked> Demo viewers (simulated chat)</label>
+    <p class="note">Demo viewers are simulated so the chat is never empty. This page cannot read live comments from TikTok or YouTube, so votes come from the box above. Type "name: message" to post as someone else, for example "Sam: Messi".</p>
+  </section>
+
+  <section class="group" aria-label="Top predictors">
+    <span class="label">Top predictors</span>
+    <ol class="lb" id="lb"></ol>
+  </section>
+
+  <section class="hall" aria-label="Champions">
+    <div class="group"><span id="holderAv"></span><div class="t"><small>Title holder</small><b id="holderName">None yet</b></div></div>
+    <div class="group"><span id="hallAv"></span><div class="t"><small>Hall of fame #1</small><b id="hallName">None yet</b></div></div>
+  </section>
+
+  <section class="group photos" id="photos" hidden>
+    <span class="label">Player photos</span>
+    <p>Tap a player to add a photo. To add many at once, use the button below: files named like messi.jpg, ronaldo.png or mbappe.webp match their player automatically. Photos are resized and saved in this browser only.</p>
+    <div class="plist" id="plist"></div>
+    <div class="controls">
+      <button class="btn" id="bBulk" type="button">Select many photos</button>
+      <button class="btn" id="bClear" type="button">Clear photos</button>
+    </div>
+    <p id="msg" role="status"></p>
+  </section>
+
+  <input type="file" id="fileOne" accept="image/*">
+  <input type="file" id="fileMany" accept="image/*" multiple>
+</main>
+
+<script>
+(function () {
+  var TAU = Math.PI * 2;
+  var S = 640, C = S / 2, R0 = 290, RMIN = 130, SHRINK_T = 100, DPR = 2;
+  var READY_T = 9, VOTE_FIGHT_T = 15, OVER_T = 11;
+  var cv = document.getElementById('arena');
+  var ctx = cv.getContext('2d');
+  cv.width = S * DPR; cv.height = S * DPR;
+  var $ = function (id) { return document.getElementById(id); };
+  var rnd = function (arr) { return arr[Math.floor(Math.random() * arr.length)]; };
+
+  var PLAYERS = [
+    { name: 'Messi', say: 'Messi', key: 'messi', ini: 'LM', color: '#6CB4EE', alias: ['messi', 'leo', 'lionel'] },
+    { name: 'Ronaldo', say: 'Ronaldo', key: 'ronaldo', ini: 'CR', color: '#FF5964', alias: ['ronaldo', 'cr7', 'cristiano', 'siu'] },
+    { name: 'Mbappé', say: 'Mbappay', key: 'mbappe', ini: 'KM', color: '#4F7BFF', alias: ['mbappe', 'kylian', 'mbape'] },
+    { name: 'Neymar', say: 'Neymar', key: 'neymar', ini: 'NJ', color: '#FFD93D', alias: ['neymar', 'ney', 'njr'] },
+    { name: 'Haaland', say: 'Haaland', key: 'haaland', ini: 'EH', color: '#FF8A3D', alias: ['haaland', 'erling', 'haland'] },
+    { name: 'Salah', say: 'Salah', key: 'salah', ini: 'MS', color: '#FF6B8B', alias: ['salah'] },
+    { name: 'Yamal', say: 'Yamal', key: 'yamal', ini: 'LY', color: '#E8457C', alias: ['yamal', 'lamine'] },
+    { name: 'Kaká', say: 'Kaka', key: 'kaka', ini: 'RK', color: '#D5D9E8', alias: ['kaka'] },
+    { name: 'Vinícius', say: 'Vinicius', key: 'vinicius', ini: 'VJ', color: '#2ED573', alias: ['vinicius', 'vini'] },
+    { name: 'Bellingham', say: 'Bellingham', key: 'bellingham', ini: 'JB', color: '#B388FF', alias: ['bellingham', 'jude'] },
+    { name: 'Modrić', say: 'Modrich', key: 'modric', ini: 'LM', color: '#38D4F0', alias: ['modric'] },
+    { name: 'Ronaldinho', say: 'Ronaldinho', key: 'ronaldinho', ini: 'RG', color: '#FFB347', alias: ['ronaldinho', 'dinho'] },
+    { name: 'Zidane', say: 'Zidane', key: 'zidane', ini: 'ZZ', color: '#8E9BFF', alias: ['zidane', 'zizou'] },
+    { name: 'Maradona', say: 'Maradona', key: 'maradona', ini: 'DM', color: '#5AC8FA', alias: ['maradona', 'diego'] },
+    { name: 'Pelé', say: 'Pelay', key: 'pele', ini: 'PE', color: '#FFE066', alias: ['pele'] }
+  ];
+  PLAYERS.forEach(function (p, i) { p.id = i; });
+
+  var queue = PLAYERS.map(function (p) { return p.id; });
+  var photoURL = {}, photoImg = {};
+  var titles = {}, scores = {};
+  var holder = null;
+  var fighters = [], beams = [], parts = [], timers = [];
+  var phase = 'ready', phaseT = 0, fightT = 0, zoneR = R0, battleNo = 1;
+  var winner = null, lastDead = null;
+  var paused = false, speed = 1;
+  var votes = {}, tallyCache = {}, dirtyVotes = true, dirtyChat = true;
+  var lockedSaid = false, duelSaid = false, hypeT = 0, lastBeep = 0, simT = 1, bumpCd = 0;
+  var chatLog = [];
+
+  /* ---------- audio: synthesized sound effects and announcer voice ---------- */
+  var AC = null, master = null, noiseBuf = null, unlocked = false, soundOn = true, voice = null;
+
+  function audio() {
+    if (!AC) {
+      try {
+        var Ctor = window.AudioContext || window.webkitAudioContext;
+        if (!Ctor) return null;
+        AC = new Ctor();
+        master = AC.createGain(); master.gain.value = 0.8; master.connect(AC.destination);
+        var len = AC.sampleRate;
+        noiseBuf = AC.createBuffer(1, len, AC.sampleRate);
+        var d = noiseBuf.getChannelData(0);
+        for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      } catch (e) { AC = null; return null; }
+    }
+    if (AC.state === 'suspended') { try { AC.resume(); } catch (e2) {} }
+    return AC;
+  }
+  function tone(f0, f1, dur, type, vol, delay) {
+    if (!soundOn || !unlocked) return;
+    var a = audio(); if (!a) return;
+    var t = a.currentTime + (delay || 0), o = a.createOscillator(), g = a.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f0, t);
+    if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
+  }
+  function noise(dur, vol, ftype, f0, f1, delay, att) {
+    if (!soundOn || !unlocked) return;
+    var a = audio(); if (!a || !noiseBuf) return;
+    var t = a.currentTime + (delay || 0), src = a.createBufferSource(), fl = a.createBiquadFilter(), g = a.createGain();
+    src.buffer = noiseBuf; src.loop = true;
+    fl.type = ftype; fl.frequency.setValueAtTime(f0, t); fl.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + dur);
+    var at = att || 0.01;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + at);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(fl); fl.connect(g); g.connect(master); src.start(t); src.stop(t + dur + 0.05);
+  }
+  function sfxLaser() { tone(1500, 240, 0.2, 'sawtooth', 0.11); tone(2200, 400, 0.12, 'square', 0.04); }
+  function sfxHit(d) { noise(0.14, 0.28, 'bandpass', 2200, 500, d, 0.003); tone(170, 55, 0.14, 'sine', 0.3, d); }
+  function sfxBump() { tone(150, 60, 0.1, 'sine', 0.22); noise(0.06, 0.12, 'lowpass', 700, 200, 0, 0.003); }
+  function sfxElim() {
+    noise(0.9, 0.55, 'lowpass', 3000, 90, 0, 0.005);
+    tone(240, 32, 0.8, 'sawtooth', 0.3);
+    tone(90, 30, 0.6, 'sine', 0.4);
+    tone(600, 120, 0.45, 'square', 0.07, 0.05);
+    tone(392, 196, 0.5, 'triangle', 0.12, 0.25);
+    tone(294, 147, 0.6, 'triangle', 0.12, 0.5);
+  }
+  function sfxBeep(go) {
+    if (go) { tone(1000, 1000, 0.45, 'square', 0.14); tone(1500, 1500, 0.45, 'square', 0.06); }
+    else tone(620, 620, 0.14, 'square', 0.12);
+  }
+  function sfxLock() { tone(500, 500, 0.08, 'square', 0.1); tone(750, 750, 0.1, 'square', 0.1, 0.09); }
+  function sfxChat() { tone(700, 1100, 0.07, 'sine', 0.08); }
+  function sfxWin() {
+    [523, 659, 784, 1047].forEach(function (f, i) {
+      tone(f, f, 0.22, 'triangle', 0.22, i * 0.13);
+      tone(f * 2, f * 2, 0.18, 'square', 0.05, i * 0.13);
+    });
+    tone(1047, 1047, 0.9, 'triangle', 0.22, 0.55);
+    tone(784, 784, 0.9, 'triangle', 0.16, 0.55);
+    tone(659, 659, 0.9, 'triangle', 0.14, 0.55);
+    noise(2.6, 0.22, 'bandpass', 700, 1500, 0, 0.5);
+  }
+
+  var userVoice = '';
+  try { userVoice = localStorage.getItem('flbr-voice') || ''; } catch (e) {}
+  function scoreVoice(v) {
+    var n = (v.name || '').toLowerCase(), s = 0;
+    if (!/^en/i.test(v.lang)) return -1;
+    if (/en[-_]US/i.test(v.lang)) s += 3; else if (/en[-_]GB/i.test(v.lang)) s += 2; else s += 1;
+    if (/natural|neural|online|enhanced|premium/.test(n)) s += 8;
+    if (/google/.test(n)) s += 4;
+    if (/aria|jenny|guy|davis|samantha|daniel|alex|ava|evan|nathan|oliver|arthur|ryan/.test(n)) s += 3;
+    if (/compact|espeak|robot|novelty/.test(n)) s -= 6;
+    return s;
+  }
+  function englishVoices() {
+    if (!('speechSynthesis' in window)) return [];
+    return speechSynthesis.getVoices().filter(function (v) { return /^en/i.test(v.lang); })
+      .sort(function (a, b) { return scoreVoice(b) - scoreVoice(a); });
+  }
+  function pickVoice() {
+    if (!('speechSynthesis' in window)) return;
+    var list = englishVoices();
+    voice = (userVoice && list.filter(function (v) { return v.name === userVoice; })[0]) || list[0] || null;
+  }
+  function populateVoices() {
+    var sel = $('voiceSel'); if (!sel) return;
+    var list = englishVoices();
+    var opts = list.map(function (v, i) {
+      var o = document.createElement('option');
+      o.value = v.name;
+      o.textContent = v.name + ' (' + v.lang + ')' + (i === 0 && !userVoice ? ' - recommended' : '');
+      return o;
+    });
+    if (!opts.length) { var none = document.createElement('option'); none.textContent = 'No English voice found on this device'; opts.push(none); }
+    sel.replaceChildren.apply(sel, opts);
+    pickVoice();
+    if (voice) sel.value = voice.name;
+  }
+  if ('speechSynthesis' in window) { populateVoices(); speechSynthesis.onvoiceschanged = populateVoices; }
+  $('voiceSel').addEventListener('change', function () {
+    userVoice = $('voiceSel').value;
+    try { localStorage.setItem('flbr-voice', userVoice); } catch (e) {}
+    pickVoice();
+  });
+  $('bVoiceTest').addEventListener('click', function () {
+    unlock();
+    speak('Ronaldo wins the battle! What a finish!', true, 'win');
+  });
+  function speaking() { return 'speechSynthesis' in window && speechSynthesis.speaking; }
+  function duck(sec) {
+    if (!AC || !master) return;
+    var t = AC.currentTime;
+    master.gain.cancelScheduledValues(t);
+    master.gain.setTargetAtTime(0.45, t, 0.05);
+    master.gain.setTargetAtTime(0.8, t + sec, 0.25);
+  }
+  function speak(text, flush, mood) {
+    if (!soundOn || !unlocked || !('speechSynthesis' in window)) return;
+    try {
+      pickVoice();
+      if (flush) speechSynthesis.cancel();
+      var chunks = text.match(/[^.!?]+[.!?]*/g) || [text];
+      var rate = mood === 'win' ? 0.98 : mood === 'hype' ? 1.08 : 1.0;
+      var pitch = mood === 'win' ? 1.08 : mood === 'hype' ? 1.05 : 0.98;
+      chunks.forEach(function (chunk) {
+        var s = chunk.trim(); if (!s) return;
+        var u = new SpeechSynthesisUtterance(s);
+        u.lang = 'en-US'; if (voice) u.voice = voice;
+        u.rate = rate; u.pitch = pitch; u.volume = 1;
+        speechSynthesis.speak(u);
+      });
+      duck(Math.min(6, 1 + text.length / 14));
+    } catch (e) {}
+  }
+  function announce(text, opts) {
+    $('caption').textContent = text;
+    var mood = /wins|congrat/i.test(text) ? 'win' : /fight|out!|duel|locked/i.test(text) ? 'hype' : 'calm';
+    speak(text, !!(opts && opts.flush), mood);
+  }
+
+  function updateSoundBtn() {
+    var b = $('bSound');
+    b.textContent = !unlocked ? 'Enable sound' : soundOn ? 'Sound on' : 'Sound off';
+    b.classList.toggle('attn', !unlocked);
+  }
+  function unlock() {
+    if (unlocked) return;
+    unlocked = true; audio();
+    if ('speechSynthesis' in window) { try { speechSynthesis.getVoices(); } catch (e) {} }
+    updateSoundBtn();
+  }
+  ['click', 'keydown', 'touchend'].forEach(function (ev) {
+    document.addEventListener(ev, function (e) {
+      if (e.target && e.target.closest && e.target.closest('#bSound')) return;
+      unlock();
+    }, true);
+  });
+  $('bSound').addEventListener('click', function () {
+    if (!unlocked) { unlock(); sfxBeep(false); speak('Sound is on.', true); return; }
+    soundOn = !soundOn;
+    if (!soundOn && 'speechSynthesis' in window) { try { speechSynthesis.cancel(); } catch (e) {} }
+    updateSoundBtn();
+    if (soundOn) sfxBeep(false);
+  });
+
+  /* ---------- helpers: timers, avatars, UI ---------- */
+  function later(sec, fn) { timers.push({ t: sec, fn: fn }); }
+  function runTimers(dt) {
+    for (var i = timers.length - 1; i >= 0; i--) {
+      timers[i].t -= dt;
+      if (timers[i].t <= 0) { var f = timers[i].fn; timers.splice(i, 1); f(); }
+    }
+  }
+  function norm(s) { return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, ''); }
+
+  function makeAv(p, cls) {
+    var el = document.createElement('span');
+    el.className = 'av' + (cls ? ' ' + cls : '');
+    el.style.setProperty('--c', p.color);
+    if (photoURL[p.id]) el.style.backgroundImage = 'url("' + photoURL[p.id] + '")';
+    else el.textContent = p.ini;
+    return el;
+  }
+  var GHOST = { id: -1, color: '#39407A', ini: '?' };
+
+  function renderStrip(el, ids) {
+    el.replaceChildren.apply(el, ids.map(function (id) {
+      var p = PLAYERS[id];
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'chip';
+      b.setAttribute('aria-label', 'Add photo for ' + p.name);
+      var n = document.createElement('small'); n.textContent = p.name;
+      b.append(makeAv(p), n);
+      b.onclick = function () { pick(id); };
+      return b;
+    }));
+  }
+
+  function renderUI() {
+    var arenaIds = queue.slice(0, 5);
+    var alive = fighters.length ? fighters.filter(function (f) { return f.alive; }).length : 5;
+    $('aliveN').textContent = alive + '/5';
+    $('aliveRow').replaceChildren.apply($('aliveRow'), arenaIds.map(function (id) {
+      var el = makeAv(PLAYERS[id], 'sm');
+      var f = fighters.filter(function (x) { return x.id === id; })[0];
+      if (f && !f.alive) el.classList.add('dead');
+      return el;
+    }));
+    renderStrip($('nextStrip'), queue.slice(5, 10));
+    renderStrip($('waitStrip'), queue.slice(10, 15));
+    $('sBattle').textContent = '#' + battleNo;
+
+    var hp = holder === null ? null : PLAYERS[holder];
+    $('holderAv').replaceChildren(makeAv(hp || GHOST));
+    $('holderName').textContent = hp ? hp.name : 'None yet';
+    var best = null;
+    Object.keys(titles).forEach(function (k) { if (best === null || titles[k] > titles[best]) best = k; });
+    var bp = best === null ? null : PLAYERS[best];
+    $('hallAv').replaceChildren(makeAv(bp || GHOST));
+    $('hallName').textContent = bp ? bp.name + ' · ' + titles[best] + (titles[best] === 1 ? ' title' : ' titles') : 'None yet';
+
+    var pl = $('plist');
+    pl.replaceChildren.apply(pl, PLAYERS.map(function (p) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      var n = document.createElement('span'); n.className = 'n'; n.textContent = p.name;
+      b.append(makeAv(p, 'sm'), n);
+      b.onclick = function () { pick(p.id); };
+      return b;
+    }));
+
+    $('hint').hidden = arenaIds.every(function (id) { return !!photoURL[id]; });
+
+    var board = $('board');
+    board.replaceChildren.apply(board, arenaIds.map(function (id) {
+      var p = PLAYERS[id];
+      var row = document.createElement('div'); row.className = 'brow'; row.setAttribute('data-id', id);
+      var name = document.createElement('span'); name.className = 'bn'; name.textContent = p.name;
+      var bar = document.createElement('span'); bar.className = 'bar';
+      var fill = document.createElement('i'); fill.style.background = p.color; bar.append(fill);
+      var cnt = document.createElement('span'); cnt.className = 'bc'; cnt.textContent = '0';
+      row.append(makeAv(p, 'sm'), name, bar, cnt);
+      var f = fighters.filter(function (x) { return x.id === id; })[0];
+      if (f && !f.alive) row.classList.add('out');
+      return row;
+    }));
+    renderVotes();
+    renderLB();
+  }
+
+  /* ---------- photos ---------- */
+  var pendingId = null;
+  var fileOne = $('fileOne'), fileMany = $('fileMany');
+  function pick(id) { pendingId = id; fileOne.value = ''; fileOne.click(); }
+  function savePhotos() { try { localStorage.setItem('flbr-photos', JSON.stringify(photoURL)); } catch (e) {} }
+  function setPhoto(id, file, done) {
+    var rd = new FileReader();
+    rd.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        var w = img.naturalWidth, h = img.naturalHeight, side = Math.min(w, h);
+        var c = document.createElement('canvas'); c.width = c.height = 192;
+        c.getContext('2d').drawImage(img, (w - side) / 2, (h - side) * 0.2, side, side, 0, 0, 192, 192);
+        var url = c.toDataURL('image/jpeg', 0.85);
+        var small = new Image();
+        small.onload = function () { photoImg[id] = small; photoURL[id] = url; savePhotos(); renderUI(); if (done) done(true); };
+        small.src = url;
+      };
+      img.onerror = function () { if (done) done(false); };
+      img.src = rd.result;
+    };
+    rd.onerror = function () { if (done) done(false); };
+    rd.readAsDataURL(file);
+  }
+  try {
+    var saved = JSON.parse(localStorage.getItem('flbr-photos') || '{}');
+    Object.keys(saved).forEach(function (k) {
+      if (typeof saved[k] !== 'string' || saved[k].indexOf('data:image/') !== 0) return;
+      var im = new Image();
+      im.onload = function () { photoImg[k] = im; photoURL[k] = saved[k]; renderUI(); };
+      im.src = saved[k];
+    });
+  } catch (e) {}
+  fileOne.addEventListener('change', function () {
+    var f = fileOne.files && fileOne.files[0];
+    if (f && pendingId !== null) {
+      var name = PLAYERS[pendingId].name;
+      setPhoto(pendingId, f, function (ok) { $('msg').textContent = ok ? 'Photo set for ' + name + '.' : 'That file could not be read as an image.'; });
+    }
+  });
+  $('bBulk').addEventListener('click', function () { fileMany.value = ''; fileMany.click(); });
+  fileMany.addEventListener('change', function () {
+    var files = Array.prototype.slice.call(fileMany.files || []);
+    var matched = 0, skipped = [];
+    files.forEach(function (f) {
+      var n = norm(f.name);
+      var p = PLAYERS.filter(function (q) { return n.indexOf(q.key) !== -1; })[0];
+      if (p) { matched++; setPhoto(p.id, f); } else skipped.push(f.name);
+    });
+    $('msg').textContent = matched + ' photo' + (matched === 1 ? '' : 's') + ' matched.' + (skipped.length ? ' No player found for: ' + skipped.join(', ') + '. Tap a player to set those by hand.' : '');
+  });
+  $('bClear').addEventListener('click', function () {
+    Object.keys(photoURL).forEach(function (k) { delete photoURL[k]; delete photoImg[k]; });
+    try { localStorage.removeItem('flbr-photos'); } catch (e) {}
+    $('msg').textContent = 'All photos cleared.';
+    renderUI();
+  });
+  $('bPhotos').addEventListener('click', function () {
+    var box = $('photos');
+    box.hidden = !box.hidden;
+    $('bPhotos').setAttribute('aria-expanded', String(!box.hidden));
+    if (!box.hidden) box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+  cv.addEventListener('click', function (e) {
+    var r = cv.getBoundingClientRect();
+    var x = (e.clientX - r.left) / r.width * S, y = (e.clientY - r.top) / r.height * S;
+    for (var i = 0; i < fighters.length; i++) {
+      var f = fighters[i];
+      if (f.alive && Math.hypot(f.x - x, f.y - y) <= f.r * 1.4) { pick(f.id); return; }
+    }
+  });
+
+  /* ---------- controls ---------- */
+  $('bPause').addEventListener('click', function () {
+    paused = !paused;
+    $('bPause').textContent = paused ? 'Resume' : 'Pause';
+    if (paused && 'speechSynthesis' in window) { try { speechSynthesis.cancel(); } catch (e) {} }
+  });
+  $('bSpeed').addEventListener('click', function () {
+    speed = speed === 1 ? 2 : 1;
+    $('bSpeed').textContent = 'Speed ' + speed + 'x';
+  });
+
+  /* ---------- chat and voting ---------- */
+  var NAMES = ['goal_hunter', 'striker9', 'kickoff_kid', 'pitchside_pete', 'net_buster', 'offside_ollie', 'midfield_maya', 'the_nutmeg', 'corner_flag', 'hat_trick_hal', 'var_check', 'bicycle_kick', 'sunday_league', 'dribble_dan', 'far_post', 'top_bins', 'clean_sheet', 'golden_boot', 'tiki_taka', 'wing_wizard', 'late_winner', 'box_to_box', 'set_piece_sam', 'false_nine', 'free_kick_fay', 'back_post', 'route_one', 'park_the_bus', 'gaffer_gus', 'twelfth_man'];
+  var VOTE_LINES = ['{n} will win!', '{n} all day', '{n}!!!', 'go {n}', 'I pick {n}', '{n} for the win', 'easy {n}', '{n} takes it', 'my money is on {n}'];
+  var HYPE_LINES = ['come on {n}!', '{n} is cooking', 'no way', 'this is wild', 'dodge dodge dodge', 'who is left?!', 'the arena is shrinking!', 'LET\'S GO'];
+  var OVER_LINES = ['GG', 'what a battle', 'unreal', 'next one, who is in?', 'I called it', 'so close'];
+
+  function voteOpen() { return phase === 'ready' || (phase === 'fight' && fightT < VOTE_FIGHT_T); }
+  function tokens(s) { return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').split(/[^a-z0-9]+/).filter(Boolean); }
+  function matchAlias(t, p) {
+    for (var k = 0; k < p.alias.length; k++) {
+      var al = p.alias[k];
+      if (al.length <= 4 ? t === al : t.indexOf(al) !== -1) return true;
+    }
+    return false;
+  }
+  function findFighter(text) {
+    var tk = tokens(text);
+    for (var i = 0; i < tk.length; i++) {
+      for (var j = 0; j < fighters.length; j++) if (matchAlias(tk[i], PLAYERS[fighters[j].id])) return fighters[j].id;
+    }
+    return null;
+  }
+  function findAny(text) {
+    var tk = tokens(text);
+    for (var i = 0; i < tk.length; i++) {
+      for (var j = 0; j < PLAYERS.length; j++) if (matchAlias(tk[i], PLAYERS[j])) return j;
+    }
+    return null;
+  }
+  function addChat(u, text, opts) {
+    var m = { u: u, text: text };
+    if (opts) Object.keys(opts).forEach(function (k) { m[k] = opts[k]; });
+    chatLog.push(m);
+    if (chatLog.length > 60) chatLog.shift();
+    dirtyChat = true;
+  }
+  function renderChat() {
+    var box = $('chat');
+    box.replaceChildren.apply(box, chatLog.slice(-7).map(function (m) {
+      var d = document.createElement('div');
+      d.className = 'msg' + (m.sys ? ' sys' : '');
+      if (!m.sys) {
+        var b = document.createElement('b'); b.textContent = m.u;
+        var col = m.color || (m.real ? '#FFC83D' : null);
+        if (col) b.style.color = col;
+        d.append(b);
+      }
+      d.append(document.createTextNode(m.text));
+      return d;
+    }));
+  }
+  function postComment(user, text, isSim, isReal) {
+    var id = findFighter(text);
+    if (id !== null) {
+      if (voteOpen()) {
+        votes[user] = id; dirtyVotes = true;
+        addChat(user, text, { color: PLAYERS[id].color, real: isReal });
+      } else {
+        addChat(user, text, { real: isReal });
+        if (isReal) addChat('', 'Votes are locked for this battle. Vote again in the next one.', { sys: true });
+      }
+    } else {
+      addChat(user, text, { real: isReal });
+      if (isReal && findAny(text) !== null) addChat('', PLAYERS[findAny(text)].name + ' is not in this battle. Pick one of the five fighters.', { sys: true });
+    }
+  }
+  $('sayForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var inp = $('sayInput'), raw = inp.value.trim();
+    if (!raw) return;
+    inp.value = '';
+    var user = 'You', text = raw, m = raw.match(/^([^:]{1,20}):\s*(.+)$/);
+    if (m) { user = m[1].trim(); text = m[2]; }
+    unlock(); sfxChat();
+    postComment(user, text, false, true);
+  });
+
+  function tally() {
+    var t = {};
+    Object.keys(votes).forEach(function (u) { t[votes[u]] = (t[votes[u]] || 0) + 1; });
+    return t;
+  }
+  function leaderId() {
+    var best = null;
+    Object.keys(tallyCache).forEach(function (k) { if (best === null || tallyCache[k] > tallyCache[best]) best = k; });
+    return best === null ? null : Number(best);
+  }
+  function renderVotes() {
+    tallyCache = tally();
+    var total = 0;
+    Object.keys(tallyCache).forEach(function (k) { total += tallyCache[k]; });
+    var lead = leaderId();
+    var rows = $('board').children;
+    for (var i = 0; i < rows.length; i++) {
+      var row = rows[i], id = Number(row.getAttribute('data-id')), c = tallyCache[id] || 0;
+      var pct = total ? Math.round(c / total * 100) : 0;
+      row.querySelector('.bar i').style.width = pct + '%';
+      row.querySelector('.bc').textContent = c + (total ? ' · ' + pct + '%' : '');
+      row.classList.toggle('lead', lead === id);
+    }
+    var ll = $('leadLine');
+    if (lead === null) ll.textContent = 'No votes yet. Type a player name below to vote.';
+    else {
+      ll.textContent = '';
+      var b = document.createElement('b'); b.textContent = PLAYERS[lead].name;
+      ll.append("Chat's pick: ", b, ' with ' + tallyCache[lead] + ' of ' + total + ' votes');
+    }
+  }
+  function renderLB() {
+    var arr = Object.keys(scores).map(function (u) { return [u, scores[u]]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 5);
+    var ol = $('lb');
+    if (!arr.length) {
+      var li = document.createElement('li'); li.className = 'empty';
+      li.textContent = 'No predictions scored yet. Vote for the winner in chat to get on the board.';
+      ol.replaceChildren(li); return;
+    }
+    ol.replaceChildren.apply(ol, arr.map(function (r, i) {
+      var li2 = document.createElement('li');
+      var a = document.createElement('span'); a.textContent = (i + 1) + '. ' + r[0];
+      var b2 = document.createElement('span'); b2.textContent = r[1] + (r[1] === 1 ? ' correct' : ' correct');
+      li2.append(a, b2); return li2;
+    }));
+  }
+
+  function simComment() {
+    var u = rnd(NAMES);
+    if (voteOpen() && fighters.length) {
+      var ws = fighters.map(function (f) { return f.id <= 1 ? 1.5 : 1; });
+      var tot = ws.reduce(function (a, b) { return a + b; }, 0), r = Math.random() * tot, idx = 0;
+      while (idx < ws.length - 1 && r > ws[idx]) { r -= ws[idx]; idx++; }
+      postComment(u, rnd(VOTE_LINES).replace('{n}', PLAYERS[fighters[idx].id].name), true, false);
+    } else if (phase === 'over') {
+      addChat(u, rnd(OVER_LINES), { sim: true });
+    } else {
+      var live = fighters.filter(function (f) { return f.alive; });
+      var nm = live.length ? PLAYERS[rnd(live).id].name : 'them';
+      addChat(u, rnd(HYPE_LINES).replace('{n}', nm), { sim: true });
+    }
+  }
+
+  /* ---------- banner ---------- */
+  function showBanner(k, b, s) {
+    $('banner').hidden = false;
+    if ($('bKick').textContent !== k) $('bKick').textContent = k;
+    if ($('bBig').textContent !== b) $('bBig').textContent = b;
+    $('bSub').textContent = s || ''; $('bSub').hidden = !s; $('bKick').hidden = !k;
+  }
+  function hideBanner() { $('banner').hidden = true; }
+
+  /* ---------- game ---------- */
+  function startBattle() {
+    var ids = queue.slice(0, 5);
+    fighters = ids.map(function (id, i) {
+      var a = -Math.PI / 2 + i * TAU / 5, rr = R0 * 0.55;
+      var sp = 150 + Math.random() * 60, d = Math.random() * TAU;
+      return { id: id, x: C + Math.cos(a) * rr, y: C + Math.sin(a) * rr, vx: Math.cos(d) * sp, vy: Math.sin(d) * sp,
+        r: 34, hp: 100, alive: true, fade: 0, flash: 0, hitCd: 0, fireCd: 1 + Math.random() * 1.5 };
+    });
+    beams = []; parts = []; timers = [];
+    phase = 'ready'; phaseT = 0; fightT = 0; zoneR = R0; winner = null; lastDead = null;
+    votes = {}; dirtyVotes = true; lockedSaid = false; duelSaid = false; hypeT = 0; lastBeep = 0;
+    hideBanner();
+    addChat('', 'Battle #' + battleNo + ' is about to start. Comment who will win!', { sys: true });
+    var names = ids.map(function (id) { return PLAYERS[id].say; });
+    announce('Battle ' + battleNo + '! Comment who will win! ' + names.slice(0, 4).join(', ') + ' or ' + names[4] + '?', { flush: true });
+    renderUI();
+  }
+
+  function burst(x, y, color) {
+    for (var i = 0; i < 26; i++) {
+      var a = Math.random() * TAU, s = 60 + Math.random() * 200;
+      parts.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.5 + Math.random() * 0.5, max: 1, color: color });
+    }
+  }
+
+  function hurt(f, amt) {
+    if (!f.alive) return;
+    f.hp -= amt; f.flash = 0.25;
+    if (f.hp <= 0) {
+      f.hp = 0; f.alive = false; f.fade = 0.6; lastDead = f;
+      burst(f.x, f.y, PLAYERS[f.id].color);
+      sfxElim();
+      var left = fighters.filter(function (a) { return a.alive; }).length;
+      var p = PLAYERS[f.id];
+      if (left > 1) announce(p.say + ' is out!', { flush: true });
+      addChat('', p.name + ' has been eliminated.', { sys: true });
+      if ($('demo').checked) {
+        later(0.5, function () { addChat(rnd(NAMES), 'RIP ' + p.name, { sim: true }); });
+        later(1.1, function () { addChat(rnd(NAMES), rnd(['oh no', 'that hurt', 'gone already?!', 'what a hit']), { sim: true }); });
+      }
+      renderUI();
+    }
+  }
+
+  function endBattle(w) {
+    phase = 'over'; phaseT = 0; winner = w;
+    titles[w.id] = (titles[w.id] || 0) + 1;
+    holder = w.id;
+    var p = PLAYERS[w.id], n = 0;
+    Object.keys(votes).forEach(function (u) { if (votes[u] === w.id) { scores[u] = (scores[u] || 0) + 1; n++; } });
+    renderVotes();
+    var pickId = leaderId();
+    var msg = n > 0 ? n + (n === 1 ? ' viewer' : ' viewers') + ' called it.' : 'Nobody called it.';
+    if (pickId !== null && pickId !== w.id) msg += ' Upset! Chat picked ' + PLAYERS[pickId].name + '.';
+    $('bSub').textContent = msg;
+    addChat('', p.name + ' wins the battle! ' + msg, { sys: true });
+    sfxWin();
+    later(1.3, function () { announce(p.say + ' wins the battle! ' + msg + ' Congratulations!', { flush: true }); });
+    var upNext = queue.slice(5, 10).map(function (id) { return PLAYERS[id].say; });
+    later(7.2, function () { announce('Up next: ' + upNext.slice(0, 4).join(', ') + ' and ' + upNext[4] + '. Get your picks ready!', { flush: false }); });
+    renderUI();
+  }
+
+  function nextBattle() {
+    queue = queue.slice(5).concat(queue.slice(0, 5));
+    battleNo++;
+    startBattle();
+  }
+
+  function update(dt) {
+    phaseT += dt;
+    runTimers(dt);
+    var i, j;
+    for (i = parts.length - 1; i >= 0; i--) {
+      var pa = parts[i]; pa.x += pa.vx * dt; pa.y += pa.vy * dt; pa.life -= dt;
+      if (pa.life <= 0) parts.splice(i, 1);
+    }
+    for (i = beams.length - 1; i >= 0; i--) { beams[i].t += dt; if (beams[i].t > beams[i].life) beams.splice(i, 1); }
+    fighters.forEach(function (f) { f.flash = Math.max(0, f.flash - dt); f.hitCd = Math.max(0, f.hitCd - dt); if (!f.alive && f.fade > 0) f.fade -= dt; });
+    bumpCd = Math.max(0, bumpCd - dt);
+
+    if ($('demo').checked) {
+      simT -= dt;
+      if (simT <= 0) { simComment(); simT = voteOpen() ? 0.35 + Math.random() * 0.7 : 1.2 + Math.random() * 1.8; }
+    }
+
+    if (phase === 'over') {
+      showBanner('Champion', PLAYERS[winner.id].name + ' wins', $('bSub').textContent);
+      if (phaseT > OVER_T) nextBattle();
+      return;
+    }
+
+    var combat = phase === 'fight';
+    if (phase === 'ready') {
+      var remain = READY_T - phaseT;
+      if (remain <= 3 && remain > 0) {
+        var n = Math.ceil(remain);
+        showBanner('Starting in', String(n));
+        if (n !== lastBeep) { lastBeep = n; sfxBeep(false); }
+      } else hideBanner();
+      if (phaseT >= READY_T) {
+        phase = 'fight'; phaseT = 0; fightT = 0; combat = true;
+        sfxBeep(true); showBanner('', 'Fight!'); announce('Fight!', { flush: true });
+      }
+    } else {
+      fightT += dt;
+      zoneR = Math.max(RMIN, R0 - (R0 - RMIN) * Math.min(1, fightT / SHRINK_T));
+      if (fightT > 0.9) hideBanner();
+      if (!lockedSaid && fightT >= VOTE_FIGHT_T) {
+        lockedSaid = true; sfxLock();
+        addChat('', 'Votes are locked!', { sys: true });
+        announce('Votes are locked! Who survives?', { flush: false });
+      }
+    }
+
+    var live = fighters.filter(function (f) { return f.alive; });
+    var dtm = combat ? dt : dt * 0.7;
+    var dmgMul = combat && fightT > 80 ? 1 + (fightT - 80) / 25 : 1;
+    var vmax = 250 + Math.min(80, fightT * 1.1);
+
+    live.forEach(function (f) {
+      f.x += f.vx * dtm; f.y += f.vy * dtm;
+      var dx = f.x - C, dy = f.y - C, dist = Math.hypot(dx, dy), lim = zoneR - f.r;
+      if (dist > lim) {
+        var nx = dx / dist, ny = dy / dist;
+        f.x = C + nx * lim; f.y = C + ny * lim;
+        var dot = f.vx * nx + f.vy * ny;
+        if (dot > 0) {
+          f.vx -= 2 * dot * nx; f.vy -= 2 * dot * ny;
+          var jit = (Math.random() - 0.5) * 0.5, cs = Math.cos(jit), sn = Math.sin(jit);
+          var vx = f.vx * cs - f.vy * sn, vy = f.vx * sn + f.vy * cs; f.vx = vx; f.vy = vy;
+        }
+      }
+      var sp = Math.hypot(f.vx, f.vy), k = 1;
+      if (sp < 140) k = 140 / sp; else if (sp > vmax) k = vmax / sp;
+      f.vx *= k; f.vy *= k;
+    });
+
+    for (i = 0; i < live.length; i++) {
+      for (j = i + 1; j < live.length; j++) {
+        var a = live[i], b = live[j];
+        var dx2 = b.x - a.x, dy2 = b.y - a.y, d = Math.hypot(dx2, dy2), min = a.r + b.r;
+        if (d < min && d > 0.001) {
+          var nx2 = dx2 / d, ny2 = dy2 / d, over = (min - d) / 2;
+          a.x -= nx2 * over; a.y -= ny2 * over; b.x += nx2 * over; b.y += ny2 * over;
+          var vn = (a.vx - b.vx) * nx2 + (a.vy - b.vy) * ny2;
+          if (vn > 0) {
+            a.vx -= vn * nx2; a.vy -= vn * ny2; b.vx += vn * nx2; b.vy += vn * ny2;
+            if (bumpCd === 0) { sfxBump(); bumpCd = 0.12; }
+            if (combat && a.hitCd === 0 && b.hitCd === 0) {
+              var sa = Math.hypot(a.vx, a.vy), sb = Math.hypot(b.vx, b.vy);
+              a.hitCd = b.hitCd = 0.3;
+              hurt(a, (0.3 + sb * 0.0035 + Math.random() * 0.3) * dmgMul);
+              hurt(b, (0.3 + sa * 0.0035 + Math.random() * 0.3) * dmgMul);
+            }
+          }
+        }
+      }
+    }
+
+    if (!combat) return;
+
+    live.forEach(function (f) {
+      if (!f.alive) return;
+      f.fireCd -= dt;
+      if (f.fireCd > 0) return;
+      f.fireCd = 1.5 + Math.random() * 1.6;
+      var target = null, best = 1e9;
+      fighters.forEach(function (o) {
+        if (o === f || !o.alive) return;
+        var dd = Math.hypot(o.x - f.x, o.y - f.y);
+        if (dd < best) { best = dd; target = o; }
+      });
+      if (target) {
+        beams.push({ from: f, to: target, color: PLAYERS[f.id].color, t: 0, life: 0.4 });
+        sfxLaser(); sfxHit(0.1);
+        hurt(target, (0.6 + Math.random() * 0.3) * dmgMul);
+      }
+    });
+
+    var alive = fighters.filter(function (f) { return f.alive; });
+    if (alive.length === 2 && !duelSaid) {
+      duelSaid = true;
+      later(1.4, function () { announce('Final duel! Who takes the crown?', { flush: false }); });
+    }
+    if (alive.length > 2) {
+      hypeT += dt;
+      if (hypeT > 12) {
+        hypeT = 0;
+        if (!speaking()) announce(rnd(['Keep commenting! Who will win?', 'The arena is closing in!', 'Drop your pick in the chat!', 'What a fight! Who is your favorite?', 'Nobody is giving up!', 'Stay with us, this is getting intense!']), { flush: false });
+      }
+    }
+    if (alive.length <= 1) endBattle(alive[0] || lastDead);
+
+    var s = Math.floor(fightT);
+    $('sTime').textContent = Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2);
+    $('sZone').textContent = Math.round(zoneR / R0 * 100) + '%';
+  }
+
+  /* ---------- drawing ---------- */
+  function drawPitch() {
+    var i;
+    for (i = 0; i < 10; i++) {
+      ctx.fillStyle = i % 2 ? '#0D3321' : '#103B26';
+      ctx.fillRect(C - R0 + i * (R0 * 2 / 10), C - R0, R0 * 2 / 10 + 1, R0 * 2);
+    }
+    var hw = 235, hh = 175;
+    ctx.strokeStyle = 'rgba(255,255,255,.32)'; ctx.lineWidth = 3;
+    ctx.strokeRect(C - hw, C - hh, hw * 2, hh * 2);
+    ctx.beginPath(); ctx.moveTo(C, C - hh); ctx.lineTo(C, C + hh); ctx.stroke();
+    ctx.beginPath(); ctx.arc(C, C, 55, 0, TAU); ctx.stroke();
+    ctx.beginPath(); ctx.arc(C, C, 4, 0, TAU); ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.fill();
+    ctx.strokeRect(C - hw, C - 95, 78, 190); ctx.strokeRect(C + hw - 78, C - 95, 78, 190);
+    ctx.strokeRect(C - hw, C - 45, 30, 90); ctx.strokeRect(C + hw - 30, C - 45, 30, 90);
+  }
+
+  function crown(x, y) {
+    ctx.save(); ctx.translate(x, y);
+    ctx.beginPath();
+    ctx.moveTo(-17, 0); ctx.lineTo(-19, -17); ctx.lineTo(-9, -9); ctx.lineTo(0, -22); ctx.lineTo(9, -9); ctx.lineTo(19, -17); ctx.lineTo(17, 0); ctx.closePath();
+    ctx.fillStyle = '#FFC83D'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#7A4F00'; ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawAvatar(p, x, y, r, alpha, ringColor, ringW) {
+    ctx.save(); ctx.globalAlpha = alpha;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, TAU);
+    ctx.save(); ctx.clip();
+    var img = photoImg[p.id];
+    if (img && img.complete && img.naturalWidth) {
+      var w = img.naturalWidth, h = img.naturalHeight, side = Math.min(w, h);
+      ctx.drawImage(img, (w - side) / 2, (h - side) * 0.2, side, side, x - r, y - r, r * 2, r * 2);
+    } else {
+      ctx.fillStyle = p.color; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+      var g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, 2, x - r * 0.1, y - r * 0.1, r * 1.1);
+      g.addColorStop(0, 'rgba(255,255,255,.75)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+      ctx.fillStyle = '#08102E'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = '700 ' + Math.round(r * 1.05) + 'px Teko, "Arial Narrow", sans-serif';
+      ctx.fillText(p.ini, x, y + r * 0.08);
+    }
+    ctx.restore();
+    ctx.lineWidth = ringW || 4; ctx.strokeStyle = ringColor || p.color; ctx.stroke();
+    ctx.restore();
+  }
+
+  function draw() {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.clearRect(0, 0, S, S);
+
+    ctx.save(); ctx.beginPath(); ctx.arc(C, C, R0, 0, TAU); ctx.clip(); drawPitch(); ctx.restore();
+
+    if (zoneR < R0 - 0.5) {
+      ctx.save(); ctx.beginPath();
+      ctx.moveTo(C + R0, C); ctx.arc(C, C, R0, 0, TAU);
+      ctx.moveTo(C + zoneR, C); ctx.arc(C, C, zoneR, 0, TAU, true);
+      ctx.fillStyle = 'rgba(110,8,30,.6)'; ctx.fill('evenodd');
+      ctx.setLineDash([8, 8]); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,90,100,.95)';
+      ctx.beginPath(); ctx.arc(C, C, zoneR, 0, TAU); ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    beams.forEach(function (b) {
+      var fx = b.from.x, fy = b.from.y, tx = b.to.x, ty = b.to.y;
+      var dx = tx - fx, dy = ty - fy, len = Math.hypot(dx, dy) || 1, px = -dy / len, py = dx / len;
+      var p = b.t / b.life, a = 1 - p;
+      ctx.strokeStyle = b.color; ctx.lineWidth = 1.3;
+      for (var k = -6; k <= 6; k++) {
+        var off = k * 3 * (1 - p * 0.7);
+        ctx.globalAlpha = a * 0.85;
+        ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(tx + px * off, ty + py * off); ctx.stroke();
+      }
+    });
+    ctx.restore();
+
+    fighters.forEach(function (f) {
+      var p = PLAYERS[f.id];
+      if (!f.alive) {
+        if (f.fade > 0) { var t = f.fade / 0.6; drawAvatar(p, f.x, f.y, f.r * (0.6 + 0.4 * t), t, '#FF4D5E', 4); }
+        return;
+      }
+      var scale = 1, ring = p.color, rw = 4;
+      if (phase === 'ready') scale = 1 + 0.05 * Math.sin(phaseT * 8);
+      if (phase === 'over' && winner === f) { scale = 1.25 + 0.06 * Math.sin(phaseT * 6); ring = '#FFC83D'; rw = 6; }
+      if (f.flash > 0) { ring = '#FF4D5E'; rw = 6; }
+      var r = f.r * scale;
+      if (phase === 'over' && winner === f) {
+        ctx.save(); ctx.shadowColor = 'rgba(255,200,61,.9)'; ctx.shadowBlur = 28;
+        ctx.beginPath(); ctx.arc(f.x, f.y, r, 0, TAU); ctx.fillStyle = '#FFC83D'; ctx.fill(); ctx.restore();
+      }
+      drawAvatar(p, f.x, f.y, r, 1, ring, rw);
+      if (holder === f.id) crown(f.x, f.y - r - 4);
+      var bw = 64, bx = f.x - bw / 2, by = f.y + r + 6, ratio = f.hp / 100;
+      ctx.fillStyle = 'rgba(0,0,0,.65)'; ctx.fillRect(bx - 1, by - 1, bw + 2, 9);
+      ctx.fillStyle = ratio > 0.5 ? '#2ED573' : ratio > 0.25 ? '#FFC83D' : '#FF4D5E';
+      ctx.fillRect(bx, by, bw * ratio, 7);
+      ctx.font = '600 18px Teko, "Arial Narrow", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.75)'; ctx.strokeText(p.name.toUpperCase(), f.x, by + 10);
+      ctx.fillStyle = '#fff'; ctx.fillText(p.name.toUpperCase(), f.x, by + 10);
+      var vc = tallyCache[f.id] || 0;
+      if (vc) {
+        var vt = vc + (vc === 1 ? ' vote' : ' votes');
+        ctx.font = '600 15px Teko, "Arial Narrow", sans-serif';
+        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.75)'; ctx.strokeText(vt, f.x, by + 27);
+        ctx.fillStyle = '#FFC83D'; ctx.fillText(vt, f.x, by + 27);
+      }
+    });
+
+    parts.forEach(function (q) {
+      ctx.globalAlpha = Math.max(0, q.life / q.max); ctx.fillStyle = q.color;
+      ctx.beginPath(); ctx.arc(q.x, q.y, 3, 0, TAU); ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+
+    var g = ctx.createLinearGradient(0, C - R0, 0, C + R0);
+    g.addColorStop(0, '#FFD24D'); g.addColorStop(0.55, '#FF9F1C'); g.addColorStop(1, '#D13DFF');
+    ctx.save(); ctx.lineWidth = 7; ctx.strokeStyle = g; ctx.shadowColor = 'rgba(255,190,60,.6)'; ctx.shadowBlur = 18;
+    ctx.beginPath(); ctx.arc(C, C, R0 + 4, 0, TAU); ctx.stroke(); ctx.restore();
+  }
+
+  var lastStatus = '', lastCta = '';
+  function updateStatus() {
+    var st, title;
+    if (phase === 'ready') { st = 'Voting open · closes in ' + Math.max(0, Math.ceil(READY_T - phaseT + VOTE_FIGHT_T)) + 's'; title = 'Comment who will win!'; }
+    else if (phase === 'fight') {
+      if (fightT < VOTE_FIGHT_T) { st = 'Voting open · closes in ' + Math.max(0, Math.ceil(VOTE_FIGHT_T - fightT)) + 's'; title = 'Comment who will win!'; }
+      else { st = 'Votes locked'; title = 'Who survives?'; }
+    } else { st = 'Next battle starting soon'; title = 'Comment your pick for the next battle!'; }
+    if (st !== lastStatus) { $('voteStatus').textContent = st; lastStatus = st; }
+    if (title !== lastCta) { $('ctaTitle').textContent = title; lastCta = title; }
+  }
+
+  var last = performance.now();
+  function frame(now) {
+    var dt = Math.min(0.033, (now - last) / 1000); last = now;
+    if (!paused) update(dt * speed);
+    draw();
+    if (dirtyVotes) { dirtyVotes = false; renderVotes(); }
+    if (dirtyChat) { dirtyChat = false; renderChat(); }
+    updateStatus();
+    requestAnimationFrame(frame);
+  }
+
+  startBattle();
+  requestAnimationFrame(frame);
+})();
+</script>
